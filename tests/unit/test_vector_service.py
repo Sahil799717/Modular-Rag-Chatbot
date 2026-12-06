@@ -26,6 +26,27 @@ def get_filter_values(qdrant_filter):
     }
 
 
+def test_initializes_missing_qdrant_collection(mock_qdrant, monkeypatch):
+    mock_qdrant.collection_exists.return_value = False
+    embeddings = MagicMock()
+    create_collection = MagicMock()
+    monkeypatch.setattr(
+        vector_service,
+        "get_embedding_model",
+        lambda: embeddings
+    )
+    monkeypatch.setattr(
+        vector_service,
+        "create_collection",
+        create_collection
+    )
+
+    client = vector_service._get_qdrant_client_with_collection()
+
+    assert client is mock_qdrant
+    create_collection.assert_called_once_with(mock_qdrant, embeddings)
+
+
 def test_get_filtered_retriever(mock_qdrant, monkeypatch):
     vector_store = MagicMock()
     monkeypatch.setattr(

@@ -166,20 +166,23 @@ CHUNK_OVERLAP=150
 
 Use your actual service configuration and keep `.env` out of Git.
 
-### 3. Start the External Services
+### 3. Start Docker and Prepare External Resources
 
-Ensure Redis, Qdrant, and Bifrost are running and connected to the Docker network:
+Start Docker Desktop, then create the shared network and external volumes used by the Compose stack:
 
 ```bash
 docker network create rag-network
+docker volume create bifrost_data
+docker volume create ollama_data
 ```
 
-Run this only if the network does not already exist.
+Run these only if the resources do not already exist.
 
-Ollama runs on the host machine and must have the configured embedding model available:
+Pull the embedding model into the Ollama container after the stack starts:
 
 ```bash
-ollama pull embeddinggemma
+docker compose up -d ollama
+docker compose exec ollama ollama pull embeddinggemma
 ```
 
 ### 4. Build and Start the Application

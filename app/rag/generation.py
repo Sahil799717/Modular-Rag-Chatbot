@@ -6,6 +6,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from app.core.logger import get_logger
 from app.core.exceptions import GenerationError
 from app.infrastructure.llm_gateway import get_llm
+from app.guardrails.input_guard import get_validators
+from guardrails.validator_base import FailResult
 
 logger = get_logger(__name__)
 
@@ -73,6 +75,14 @@ def generate_answer(question: str, documents: list):
             input_tokens,
             output_tokens
         )
+
+        pii_validator, _ = get_validators()
+        result = pii_validator.validate(response.content, {})
+
+        if isinstance(result, FailResult):
+            raise GenerationError(
+                "Generated answer contains personally identifiable information."
+            )
 
         return response.content
 

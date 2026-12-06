@@ -6,16 +6,28 @@ from app.core.config import settings
 from app.core.logger import get_logger
 from app.core.exceptions import VectorStoreError
 from app.services.embedding_service import get_embedding_model
-from app.infrastructure.qdrant_client import get_qdrant_client
+from app.infrastructure.qdrant_client import (
+    create_collection,
+    get_qdrant_client
+)
 from app.infrastructure.cache_service import cache_increment
 
 logger = get_logger(__name__)
 
 
+def _get_qdrant_client_with_collection():
+    client = get_qdrant_client()
+
+    if not client.collection_exists(settings.QDRANT_COLLECTION):
+        create_collection(client, get_embedding_model())
+
+    return client
+
+
 def get_vector_store():
     try:
         return QdrantVectorStore(
-            client=get_qdrant_client(),
+            client=_get_qdrant_client_with_collection(),
             collection_name=settings.QDRANT_COLLECTION,
             embedding=get_embedding_model()
         )
@@ -66,7 +78,7 @@ def delete_document(
         raise VectorStoreError("user_id and document_id are required")
 
     try:
-        get_qdrant_client().delete(
+        _get_qdrant_client_with_collection().delete(
             collection_name=settings.QDRANT_COLLECTION,
             points_selector=Filter(
                 must=[
@@ -105,7 +117,7 @@ def document_hash_exists(
         )
 
     try:
-        result = get_qdrant_client().count(
+        result = _get_qdrant_client_with_collection().count(
             collection_name=settings.QDRANT_COLLECTION,
             count_filter=Filter(
                 must=[
@@ -141,7 +153,7 @@ def list_user_documents(user_id: str):
         raise VectorStoreError("user_id is required")
 
     try:
-        client = get_qdrant_client()
+        client = _get_qdrant_client_with_collection()
 
         qdrant_filter = Filter(
             must=[
@@ -199,7 +211,7 @@ def document_exists(user_id: str, document_id: str) -> bool:
         raise VectorStoreError("user_id and document_id are required")
 
     try:
-        result = get_qdrant_client().count(
+        result = _get_qdrant_client_with_collection().count(
             collection_name=settings.QDRANT_COLLECTION,
             count_filter=Filter(
                 must=[

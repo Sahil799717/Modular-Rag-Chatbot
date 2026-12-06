@@ -74,7 +74,8 @@ def run_rag_pipeline(
             {
                 "page_number": doc.metadata.get("page_number"),
                 "file_name": doc.metadata.get("file_name"),
-                "content": doc.page_content
+                "content": doc.page_content,
+                "relevance_score": doc.metadata.get("relevance_score")
             }
             for doc in documents
         ]

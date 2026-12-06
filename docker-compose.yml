@@ -1,20 +1,22 @@
-
 services:
   api:
     build: .
     image: modular-rag-api
     container_name: rag-api
-    ports:
-      - "8000:8000"
     env_file:
       - .env
     environment:
       REDIS_URL: redis://redis-rag:6379/0
       QDRANT_URL: http://qdrant:6333
       BIFROST_BASE_URL: http://bifrost:8080/v1
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_BASE_URL: http://ollama:11434
     volumes:
       - ./uploads:/app/uploads
+    depends_on:
+      - redis-rag
+      - qdrant
+      - bifrost
+      - ollama
     networks:
       - rag-network
     restart: unless-stopped
@@ -25,12 +27,53 @@ services:
       dockerfile: frontend/Dockerfile
     image: modular-rag-frontend
     container_name: rag-frontend
-    ports:
-      - "8501:8501"
     environment:
       API_URL: http://api:8000
     depends_on:
       - api
+    ports:
+      - "127.0.0.1:8501:8501"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  redis-rag:
+    image: redis:7-alpine
+    container_name: redis-rag
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: rag-qdrant
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  bifrost:
+    image: maximhq/bifrost@sha256:5ec9873acaf1687556b6e4dd854b92b539d9debf87a5a683b66338648b84d3c8
+    container_name: bifrost
+    env_file:
+      - bifrost.env
+    volumes:
+      - bifrost_data:/app/data
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
     networks:
       - rag-network
     restart: unless-stopped
@@ -38,3 +81,10 @@ services:
 networks:
   rag-network:
     external: true
+
+volumes:
+  bifrost_data:
+    external: true
+  ollama_data:
+    external: true
+  qdrant_data:
