@@ -81,7 +81,7 @@ A production-oriented, multi-user Retrieval-Augmented Generation (RAG) applicati
 | Evaluation | RAGAS / DeepEval |
 | Observability | Python Logging |
 | Containerization | Docker and Docker Compose |
-| Workflow Automation | n8n |
+
 
 ## Project Structure
 
